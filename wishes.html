@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wishes — 3 Roaming Gift Boxes</title>
+  <style>
+    :root{
+      --bg:#070719; --accent1:#ff6b6b; --accent2:#6b8cff; --glass:rgba(255,255,255,0.06);
+      --card-w:260px; --card-h:340px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; height:100%; overflow:hidden; font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+      background: radial-gradient(600px 400px at 10% 20%, rgba(110,88,255,0.08), transparent 6%),
+                  linear-gradient(180deg,var(--bg) 0%, #0f1120 100%);
+      color:#fff;
+    }
+
+    /* container holds roaming area */
+    .stage{ position:relative; width:100%; height:100vh; display:block; }
+
+    /* subtle center greeting */
+    .greeting{
+      position:absolute; top:28px; left:50%; transform:translateX(-50%); z-index:40; text-align:center;
+      backdrop-filter:blur(6px); background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding:10px 18px; border-radius:14px; box-shadow:0 6px 18px rgba(0,0,0,0.45);
+    }
+    .greeting h1{ margin:0; font-size:20px; letter-spacing:0.2px }
+    .greeting p{ margin:2px 0 0; font-size:12px; opacity:0.8 }
+
+    /* gift box base */
+
+    /* cover image applied on closed box; --cover-img will be set by JS as: url('cover1.jpg') */
+    .gift[data-cover] .body{
+      background: var(--cover-img) center/cover no-repeat;
+    }
+
+    .gift[data-cover]::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background: var(--cover-img) center/cover no-repeat;
+      border-radius:18px;
+      z-index:1;
+      opacity:1;
+      pointer-events:none;
+    }
+
+    .gift{
+      position:absolute; width:var(--card-w); height:var(--card-h); border-radius:18px; cursor:pointer;
+      transform-style:preserve-3d; transition:transform 450ms cubic-bezier(.2,.9,.2,1), box-shadow 300ms;
+      box-shadow: 0 18px 40px rgba(2,6,23,0.6);
+      display:flex; align-items:flex-start; justify-content:center; overflow:visible; z-index:10;
+      user-select:none; -webkit-user-select:none;
+      will-change:transform;
+    }
+
+    .gift .lid{ position:absolute; top:-6px; left:6%; right:6%; height:82px; border-radius:14px 14px 8px 8px;
+      background:linear-gradient(180deg,var(--accent1), #ff8f8f); transform-origin:center top; z-index:3;
+      box-shadow:0 12px 24px rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff;
+      transition:transform 600ms cubic-bezier(.2,.9,.2,1);
+      pointer-events:none; /* lid itself shouldn't intercept clicks */
+    }
+
+    .gift .body{
+      position:absolute; left:0; right:0; bottom:0; top:40px; border-radius:14px; overflow:hidden; background:linear-gradient(180deg,#fff,#f6f6fb);
+      display:flex; align-items:center; justify-content:center; transform-origin:center bottom; z-index:2;
+    }
+
+    .gift img{ width:100%; height:100%; object-fit:cover; display:block; opacity:0; transform:scale(0.9) translateY(12px); transition:opacity 450ms ease, transform 450ms ease; }
+
+    /* roaming animation variations - different keyframes for each gift */
+    @keyframes roam1{ 0%{transform:translate(6vw,6vh) rotate(-4deg)} 25%{transform:translate(50vw,8vh) rotate(6deg)} 50%{transform:translate(70vw,55vh) rotate(-6deg)} 75%{transform:translate(30vw,70vh) rotate(4deg)} 100%{transform:translate(6vw,6vh) rotate(-4deg)} }
+    @keyframes roam2{ 0%{transform:translate(80vw,20vh) rotate(3deg)} 25%{transform:translate(40vw,6vh) rotate(-5deg)} 50%{transform:translate(12vw,58vh) rotate(5deg)} 75%{transform:translate(62vw,78vh) rotate(-3deg)} 100%{transform:translate(80vw,20vh) rotate(3deg)} }
+    @keyframes roam3{ 0%{transform:translate(40vw,78vh) rotate(2deg)} 25%{transform:translate(10vw,40vh) rotate(-4deg)} 50%{transform:translate(82vw,28vh) rotate(4deg)} 75%{transform:translate(45vw,12vh) rotate(-2deg)} 100%{transform:translate(40vw,78vh) rotate(2deg)} }
+
+    /* apply animations, different durations/delays to feel organic */
+    .gift.g1{ animation:roam1 16s ease-in-out infinite; animation-delay:0s }
+    .gift.g2{ animation:roam2 20s ease-in-out infinite; animation-delay:2s }
+    .gift.g3{ animation:roam3 18s ease-in-out infinite; animation-delay:1s }
+
+    /* hover/press lifts the box slightly (desktop) */
+    .gift:hover{ transform:translateZ(24px) scale(1.02); box-shadow:0 28px 54px rgba(2,6,23,0.7); }
+
+    /* when opening: make 3D pop and tilt, reveal image inside */
+    .gift.open{ animation-play-state:paused !important; z-index:100; transform:translateZ(120px) scale(1.08) rotateX(8deg) rotateY(-6deg) }
+    .gift.open .lid{ transform:rotateX(-120deg) translateZ(10px) }
+    .gift.open img{ opacity:1; transform:scale(1) translateY(0) }
+
+    /* overlay full-screen viewer */
+    .viewer{
+      position:fixed; inset:0; display:none; z-index:999; align-items:center; justify-content:center; backdrop-filter:blur(6px);
+      background:linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.6));
+      perspective:1400px; padding:28px;
+    }
+    .viewer.show{ display:flex }
+
+    .viewer .content{
+      width:min(92vw,1100px); height:min(86vh,820px); border-radius:18px; overflow:hidden; position:relative; transform-style:preserve-3d;
+      box-shadow:0 30px 80px rgba(2,6,23,0.8); background:#fff;
+    }
+
+    .viewer img{ width:100%; height:100%; object-fit:contain; display:block; transform-origin:center; transition:transform 200ms ease }
+
+    .viewer .close{
+      position:absolute; top:12px; right:12px; z-index:30; background:var(--glass); color:#fff; border-radius:10px; padding:8px 10px; cursor:pointer; font-weight:700; backdrop-filter:blur(6px);
+    }
+
+    /* instruction on mobile */
+    .hint{ position:absolute; bottom:18px; left:50%; transform:translateX(-50%); font-size:13px; opacity:0.85 }
+
+    /* responsive */
+    @media (max-width:880px){ :root{ --card-w:180px; --card-h:240px } .greeting h1{font-size:16px} }
+    @media (max-width:480px){ .greeting{ top:12px } .hint{ font-size:12px } }
+
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="greeting">
+      <h1>Choose a Gift</h1>
+      <p>Three roaming boxes — tap one to open full-screen in 3D.</p>
+    </div>
+
+    <!-- Add cover images (cover1.jpg etc.) in the same folder as this HTML -->
+    <div class="gift g1" data-src="letter1.jpg" data-cover="image2.jpg" tabindex="0" aria-label="Gift 1">
+      <div class="lid">Gift 1</div>
+      <div class="body"><img src="letter1.jpg" alt="Gift 1"/></div>
+    </div>
+
+    <div class="gift g2" data-src="letter2.jpg" data-cover="image92.jpg" tabindex="0" aria-label="Gift 2">
+      <div class="lid" style="background:linear-gradient(180deg,var(--accent2),#8fb4ff)">Gift 2</div>
+      <div class="body"><img src="letter2.jpg" alt="Gift 2"/></div>
+    </div>
+
+    <div class="gift g3" data-src="letter3.jpg" data-cover="image85.jpg" tabindex="0" aria-label="Gift 3">
+      <div class="lid">Gift 3</div>
+      <div class="body"><img src="letter3.jpg" alt="Gift 3"/></div>
+    </div>
+
+    <div class="hint">Tip: Tap a box to open it — press ESC to close viewer</div>
+  </div>
+
+  <!-- Fullscreen viewer (3D interactive) -->
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true">
+    <div class="content" id="viewerContent">
+      <button class="close" id="closeBtn">✕</button>
+      <img id="viewerImg" src="" alt="Full view" />
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const gifts = Array.from(document.querySelectorAll('.gift'));
+      const viewer = document.getElementById('viewer');
+      const viewerImg = document.getElementById('viewerImg');
+      const closeBtn = document.getElementById('closeBtn');
+
+      // Set cover images for each gift from data-cover
+      gifts.forEach(g=>{
+        const cover = g.dataset.cover;
+        if (cover) {
+          // CSS variable should include url(...) so the CSS background: var(--cover-img) works
+          g.style.setProperty('--cover-img', `url("${cover}")`);
+        }
+      });
+
+      // When a gift is clicked: pause roam, open lid and then open full viewer
+      function openGift(gift){
+        // close others
+        gifts.forEach(g=> g.classList.remove('open'));
+        // open the clicked one
+        gift.classList.add('open');
+
+        // after lid animation (short delay) open full viewer
+        setTimeout(()=> showViewer(gift.dataset.src), 520);
+      }
+
+      // show full-screen interactive viewer
+      function showViewer(src){
+        viewerImg.src = src;
+        viewer.classList.add('show');
+        // subtle entrance 3D tilt
+        requestAnimationFrame(()=>{ document.getElementById('viewerContent').style.transform = 'translateZ(40px)'; });
+        // trap focus
+        closeBtn.focus();
+      }
+
+      function closeViewer(){
+        viewer.classList.remove('show');
+        gifts.forEach(g=>g.classList.remove('open'));
+        // reset transform
+        document.getElementById('viewerContent').style.transform = '';
+      }
+
+      gifts.forEach(g=>{
+        g.addEventListener('click', ()=> openGift(g));
+        g.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGift(g); } });
+      });
+
+      // close handlers
+      closeBtn.addEventListener('click', closeViewer);
+      viewer.addEventListener('click', (e)=>{ if(e.target === viewer) closeViewer() });
+      document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeViewer() });
+
+      // Make viewer image respond to pointer for 3D parallax effect
+      const content = document.getElementById('viewerContent');
+      let rect = content.getBoundingClientRect();
+      function onMove(e){
+        const clientX = (e.clientX !== undefined) ? e.clientX : (e.touches && e.touches[0].clientX);
+        const clientY = (e.clientY !== undefined) ? e.clientY : (e.touches && e.touches[0].clientY);
+        const x = clientX - (rect.left + rect.width/2);
+        const y = clientY - (rect.top + rect.height/2);
+        const rx = (-y / rect.height) * 8; // rotateX
+        const ry = (x / rect.width) * 10; // rotateY
+        content.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateZ(40px)`;
+        viewerImg.style.transform = `scale(1.02) translateZ(20px)`;
+      }
+      function resetMove(){ content.style.transform = 'translateZ(40px)'; viewerImg.style.transform = ''; }
+
+      viewer.addEventListener('pointermove', (e)=>{ rect = content.getBoundingClientRect(); onMove(e) });
+      viewer.addEventListener('pointerleave', resetMove);
+
+      // Accessibility: show focus style and keyboard support
+      gifts.forEach(g=> g.addEventListener('focus', ()=> g.classList.add('focused')));
+      gifts.forEach(g=> g.addEventListener('blur', ()=> g.classList.remove('focused')));
+
+      // If images are missing, show a placeholder background color
+      gifts.forEach(g=>{
+        const img = g.querySelector('img');
+        img.addEventListener('error', ()=>{
+          img.style.opacity = 1; img.style.objectFit = 'cover'; img.src = '';
+          g.querySelector('.body').style.background = 'linear-gradient(180deg,#f0f0f8,#dfe7ff)';
+        });
+      });
+
+    })();
+  </script>
+</body>
+</html>

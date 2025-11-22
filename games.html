@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Prasu — Birthday Games (Fixed, 5 Lives)</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent1:#ff6fa3; --accent2:#ffd66a; --dark:#071226;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:'Poppins',system-ui,Segoe UI,Roboto;background:linear-gradient(180deg,#02051a,#031a2f);color:#fff}
+  .page{min-height:100vh;padding:22px;display:flex;flex-direction:column;gap:18px;align-items:center;position:relative}
+
+  .bgVideo{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.12;object-fit:cover;width:100%;height:100%}
+  header{width:100%;max-width:1200px;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  h1{margin:0;font-size:20px}
+  .sub{opacity:0.9;font-size:13px}
+
+  .board{width:100%;max-width:1200px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;z-index:10}
+  @media (max-width:1100px){.board{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:680px){.board{grid-template-columns:1fr}}
+
+  .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:var(--radius);padding:12px;box-shadow:0 18px 50px rgba(2,8,20,0.65);border:1px solid rgba(255,255,255,0.04);min-height:420px;position:relative;overflow:hidden}
+  .playArea{height:340px;border-radius:12px;position:relative;overflow:hidden;background:linear-gradient(180deg,#021d2c,#071425);border:1px solid rgba(255,255,255,0.03)}
+
+  /* game backgrounds (same folder) */
+  #heartArea{background-image:url('bbbb.jpeg');background-size:cover;background-position:center}
+  #treasureArea{background-image:url('tressure_bg.png');background-size:cover;background-position:center}
+
+  .hud{position:absolute;left:12px;top:12px;background:rgba(0,0,0,0.35);padding:8px 10px;border-radius:10px;font-weight:800;z-index:40}
+  .hud.right{left:auto;right:12px}
+
+  /* BASKET fix: no translateX so we can set left precisely */
+  .basket{position:absolute;bottom:12px;left:8px;width:160px;height:52px;border-radius:12px;background:linear-gradient(90deg,var(--accent1),var(--accent2));display:flex;align-items:center;justify-content:center;color:#071422;font-weight:900;z-index:60;box-shadow:0 12px 36px rgba(0,0,0,0.45);touch-action:none;user-select:none}
+
+  .heart{position:absolute;width:40px;height:36px;transform:rotate(45deg);z-index:55}
+  .heart:before,.heart:after{content:"";position:absolute;width:40px;height:40px;border-radius:50%;background:linear-gradient(180deg,#ff5a8d,#ff2d6a)}
+  .heart:before{top:-20px;left:0}
+  .heart:after{left:20px;top:0}
+
+  .block{position:absolute;height:36px;width:160px;background:linear-gradient(90deg,#0f2436,#071928);border-radius:10px;z-index:50;border:1px solid rgba(255,255,255,0.03)}
+
+  .balloon{position:absolute;border-radius:50% 50% 44% 44%;z-index:50;box-shadow:0 12px 36px rgba(0,0,0,0.5);cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:800;color:#071422}
+  .balloon .string{position:absolute;bottom:-28px;left:50%;transform:translateX(-50%);width:2px;height:28px;background:rgba(255,255,255,0.12)}
+
+  .treasure{position:absolute;width:64px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#071422;background:linear-gradient(180deg,#fff6e2,#ffd36b);z-index:60;cursor:pointer;box-shadow:0 16px 40px rgba(0,0,0,0.45);transform:translate(-50%,-50%)}
+  .treasure.decoy{background:linear-gradient(180deg,#dfe8ff,#c9d6ff);color:#07234a}
+
+  .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(0,0,0,0.6),rgba(0,0,0,0.6));z-index:12000;padding:18px}
+  .reveal{width:720px;max-width:94%;border-radius:12px;padding:18px;background:linear-gradient(180deg,#071226,#0a2940);border:1px solid rgba(255,255,255,0.04);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,0.6);position:relative;overflow:visible}
+
+  /* balloon win modal text (no image) */
+  .modalTitle{font-size:28px;font-weight:900;margin:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));-webkit-background-clip:text;color:transparent}
+  .modalSub{margin-top:8px;font-weight:700}
+
+  /* full-screen text-only birthday splash */
+  .fullSplash{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(2,4,20,0.98),rgba(4,10,36,0.94));z-index:14000;overflow:hidden;flex-direction:column;padding:22px}
+  .splashTitle{font-size:64px;line-height:1;font-weight:900;text-transform:uppercase;background:linear-gradient(90deg,var(--accent1),var(--accent2));-webkit-background-clip:text;color:transparent;text-align:center}
+  .splashSub{margin-top:12px;font-weight:700;font-size:20px;opacity:0.95;text-align:center}
+  .splashClose{margin-top:18px;padding:10px 14px;border-radius:10px;border:0;font-weight:800;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#071422;box-shadow:0 12px 40px rgba(0,0,0,0.5)}
+
+  .paper-strip{position:absolute;width:12px;height:80px;background:linear-gradient(180deg,#ffd36b,#ff7aa2);transform:rotate(-20deg);top:12%;left:8%;opacity:0.95;border-radius:6px;box-shadow:0 8px 20px rgba(0,0,0,0.3)}
+  .paper-strip.p2{left:22%;top:6%;transform:rotate(18deg);height:96px}
+  .paper-strip.p3{right:10%;top:18%;transform:rotate(-28deg);background:linear-gradient(180deg,#ff9ce3,#ffd66a)}
+  .flower{position:absolute;width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff7c9,#ffd36b);box-shadow:0 12px 26px rgba(0,0,0,0.4);right:8%;bottom:12%}
+  .balloon-deco{position:absolute;width:60px;height:80px;border-radius:40% 40% 44% 44%;background:linear-gradient(180deg,#ff9ce3,#ff6fa3);left:8%;bottom:14%;transform:rotate(-6deg);box-shadow:0 12px 36px rgba(0,0,0,0.4)}
+
+  /* revealed row chips for balloon game */
+  .revealedRow{display:flex;gap:8px;flex-wrap:wrap;margin:0;align-items:center}
+  .chip{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#071422;padding:8px 10px;border-radius:999px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,0.4)}
+
+  canvas{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:15000;display:none}
+
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  button.small{padding:8px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#071422;font-weight:800}
+
+  /* header buttons group */
+  .header-actions{display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+  <video id="backgroundVideo" class="bgVideo" autoplay muted loop playsinline>
+    <source src="bdayved.mp4" type="video/mp4">
+  </video>
+
+  <div class="page">
+    <header style="z-index:10">
+      <div>
+        <h1>Prasu — Birthday Games</h1>
+        <div class="sub">Heart, Balloon & Treasure — fixed (5 lives)</div>
+      </div>
+
+      <!-- top actions: Back (to birthday.html) + Global Reset -->
+      <div class="header-actions" role="navigation" aria-label="Top actions">
+        <button id="backToBirthday" class="small" title="Back to birthday page">Back</button>
+        <button id="globalReset" class="small" title="Reset all games">Global Reset</button>
+      </div>
+    </header>
+
+    <div class="board" style="z-index:10">
+      <!-- HEART -->
+      <div class="card">
+        <h2>Heart Catcher — collect 21 hearts</h2>
+        <div class="controls">
+          <button id="startHearts" class="small">Start</button>
+          <button id="resetHearts" class="small">Reset</button>
+          <div style="margin-left:auto" class="hud">Hearts: <span id="heartCount">0</span>/21</div>
+          <div class="hud" style="position:static;background:transparent;margin-left:8px">Lives: <span id="heartLives">5</span></div>
+        </div>
+        <div id="heartArea" class="playArea" aria-label="heart area">
+          <div id="heartPlay" style="position:absolute;inset:0"></div>
+          <div id="heartBasket" class="basket">Catch ♥</div>
+        </div>
+      </div>
+
+      <!-- BALLOON -->
+      <div class="card">
+        <h2>Balloon Pop — reveal N K Chandana</h2>
+        <div class="controls">
+          <button id="startBalloons" class="small">Start</button>
+          <button id="resetBalloons" class="small">Reset</button>
+          <div style="margin-left:auto" class="hud">Next: <span id="nextLetter">N</span></div>
+          <div class="hud" style="position:static;background:transparent;margin-left:8px">Revealed: <span id="revealedCount">0</span>/10</div>
+        </div>
+        <div id="balloonArea" class="playArea" aria-label="balloon area">
+          <div id="balloonPlay" style="position:absolute;inset:0"></div>
+          <div id="revealedRow" class="revealedRow" style="position:absolute;left:12px;right:12px;bottom:12px;z-index:80;pointer-events:none"></div>
+        </div>
+      </div>
+
+      <!-- TREASURE -->
+      <div class="card">
+        <h2>Treasure Hunt — find 4 treasures</h2>
+        <div class="controls">
+          <button id="startTreasure" class="small">Start</button>
+          <button id="resetTreasure" class="small">Reset</button>
+          <button id="hintTreasure" class="small">Hint</button>
+          <div style="margin-left:auto" class="hud">Found: <span id="treasureFound">0</span>/4 &nbsp; Hints: <span id="treasureHints">3</span></div>
+        </div>
+        <div id="treasureArea" class="playArea" aria-label="treasure area"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- balloon & treasure modal (text-only for balloon win) -->
+  <div id="overlay" class="overlay" role="dialog" aria-hidden="true">
+    <div class="reveal" id="revealBox">
+      <div id="revealDefault">
+        <!-- default reveal kept minimal for treasure fallback -->
+        <h3 id="revealText" style="font-size:22px">🎉 Happy 21st Birthday Prasu!</h3>
+        <div style="margin-top:12px"><button id="closeReveal" class="small">Close</button> <button id="backReveal" class="small">Back</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- full-screen text-only splash for heart win -->
+  <div id="fullSplash" class="fullSplash" role="dialog" aria-hidden="true">
+    <div class="paper-strip p1" style="animation:float 5s infinite ease-in-out"></div>
+    <div class="paper-strip p2" style="animation:float 4.2s infinite ease-in-out"></div>
+    <div class="paper-strip p3" style="animation:float 4.6s infinite ease-in-out"></div>
+    <div class="balloon-deco" style="animation:bob 4s infinite"></div>
+    <div class="flower" style="animation:spin 6s linear infinite"></div>
+
+    <div style="z-index:8;text-align:center;color:#fff;max-width:90vw;padding:18px">
+      <div style="font-size:20px;font-weight:800;opacity:0.95;margin-bottom:8px">🎊 LET'S CELEBRATE 🎊</div>
+      <div class="splashTitle">HAPPY 21st BDAY CHILDUUU</div>
+      <div class="splashSub">Wishing you love, laughter & endless cake — party time! 🎂🎉</div>
+      <div style="margin-top:22px">
+        <button id="closeSplash" class="splashClose">Close</button>
+        <button id="backSplash" class="splashClose" style="margin-left:8px">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti"></canvas>
+
+<script>
+/* ---------------- confetti ---------------- */
+const confettiCanvas = document.getElementById('confetti');
+const confettiCtx = confettiCanvas.getContext && confettiCanvas.getContext('2d') || null;
+function _clearConfetti(){ if(confettiCtx){ confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height); confettiCanvas.style.display='none'; } }
+function burstConfetti(big=false){
+  if(!confettiCtx) return;
+  const c = confettiCanvas; const ctx = confettiCtx;
+  c.width = innerWidth; c.height = innerHeight; c.style.display='block';
+  const parts = []; const count = big? 220 : 40;
+  for(let i=0;i<count;i++){
+    parts.push({ x: Math.random()*c.width, y: big? -Math.random()*c.height : Math.random()*c.height/2, vx: (Math.random()*6)-3, vy: big? Math.random()*6+2 : Math.random()*3+1, w:6+Math.random()*10, h:6+Math.random()*8, life:120+Math.random()*120, col:`hsl(${Math.floor(Math.random()*360)} 85% 60%)` });
+  }
+  (function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    for(let i=parts.length-1;i>=0;i--){
+      const p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.05;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate((p.life%360)*Math.PI/180);
+      ctx.fillStyle = p.col; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+      p.life--; if(p.life<=0 || p.y>c.height+80) parts.splice(i,1);
+    }
+    if(parts.length) requestAnimationFrame(draw); else setTimeout(_clearConfetti, 120);
+  })();
+}
+
+/* ---------------- HEART CATCHER (fixed basket, 5 lives) ---------------- */
+(function(){
+  const play = document.getElementById('heartPlay');
+  const area = document.getElementById('heartArea');
+  const basket = document.getElementById('heartBasket');
+  const countEl = document.getElementById('heartCount');
+  const livesEl = document.getElementById('heartLives');
+  const startBtn = document.getElementById('startHearts');
+  const resetBtn = document.getElementById('resetHearts');
+  const fullSplash = document.getElementById('fullSplash');
+
+  let running=false, hearts=[], spawnTimer=null, heartsCollected=0, lives=5, blockers=[];
+  const TARGET = 21;
+  function updateHUD(){ countEl.textContent = heartsCollected; livesEl.textContent = lives; }
+
+  // basket: position left px clamped to play area
+  function setBasketFromClientX(clientX){
+    const rect = area.getBoundingClientRect();
+    const localX = clientX - rect.left;
+    const min = 8;
+    const max = rect.width - basket.offsetWidth - 8;
+    let nx = Math.round(localX - basket.offsetWidth/2);
+    if(nx < min) nx = min;
+    if(nx > max) nx = max;
+    basket.style.left = nx + 'px';
+  }
+
+  // pointer events (mouse & touch)
+  area.addEventListener('mousemove', (e)=> setBasketFromClientX(e.clientX));
+  area.addEventListener('touchmove', (e)=> { if(e.touches[0]) { setBasketFromClientX(e.touches[0].clientX); e.preventDefault(); } }, {passive:false});
+
+  function spawnHeartOnce(){
+    if(!running) return;
+    const el = document.createElement('div'); el.className = 'heart';
+    const pr = play.getBoundingClientRect();
+    const w = 40;
+    const x = Math.random() * (pr.width - w - 16) + 8;
+    el.style.left = x + 'px'; el.style.top = '-48px';
+    play.appendChild(el);
+    const speed = 0.9 + Math.random()*1.6;
+    const obj = { el, x, y:-48, vy:speed };
+    hearts.push(obj);
+    obj.timeout = setTimeout(()=>{ try{ obj.el.remove(); }catch(e){} hearts = hearts.filter(h=>h!==obj); }, 22000);
+  }
+
+  function spawnBlockersInit(){
+    blockers.forEach(b=>b.el.remove()); blockers=[];
+    const pr = play.getBoundingClientRect();
+    const rows = 2;
+    for(let i=0;i<rows;i++){
+      const el = document.createElement('div'); el.className='block';
+      const top = 90 + i*80;
+      el.style.top = top + 'px';
+      el.style.left = (i%2===0? '-260px': (pr.width + 260) + 'px');
+      play.appendChild(el);
+      const dir = (i%2===0)?1:-1;
+      const speed = 0.6 + Math.random()*1.1;
+      const bobj = { el, left: parseFloat(el.style.left), top, dir, speed };
+      blockers.push(bobj);
+      (function animate(b){
+        function step(){
+          if(!running) return;
+          b.left += b.speed * b.dir;
+          b.el.style.left = b.left + 'px';
+          const r = play.getBoundingClientRect();
+          if(b.dir===1 && b.left > r.width + 300) b.left = -300;
+          if(b.dir===-1 && b.left < -340) b.left = r.width + 300;
+          requestAnimationFrame(step);
+        } step();
+      })(bobj);
+    }
+  }
+
+  function loop(){
+    if(!running) return;
+    const pr = play.getBoundingClientRect();
+    for(let i=hearts.length-1;i>=0;i--){
+      const h = hearts[i];
+      h.y += h.vy;
+      h.el.style.top = h.y + 'px';
+      const hr = h.el.getBoundingClientRect();
+      const br = basket.getBoundingClientRect();
+      // collision with basket
+      if(!(hr.right < br.left || hr.left > br.right || hr.bottom < br.top || hr.top > br.bottom)){
+        heartsCollected++; updateHUD();
+        try{ h.el.remove(); }catch(e){}
+        clearTimeout(h.timeout);
+        hearts.splice(i,1);
+        burstConfetti(false);
+        if(heartsCollected >= TARGET){
+          running=false; clearInterval(spawnTimer);
+          // full-screen text-only splash (no image)
+          fullSplash.style.display = 'flex';
+          burstConfetti(true);
+        }
+        continue;
+      }
+      // missed bottom
+      if(h.y > pr.height + 80){
+        try{ h.el.remove(); }catch(e){}
+        clearTimeout(h.timeout);
+        hearts.splice(i,1);
+        lives--; updateHUD();
+        if(lives <= 0){
+          running=false; clearInterval(spawnTimer);
+          // show loss message in overlay
+          document.getElementById('revealText').textContent = 'You lost — Try again!';
+          document.getElementById('overlay').style.display = 'flex';
+        }
+        continue;
+      }
+      // blockers: nudge sideways
+      for(const b of blockers){
+        const brb = b.el.getBoundingClientRect();
+        if(!(hr.right < brb.left || hr.left > brb.right || hr.bottom < brb.top || hr.top > brb.bottom)){
+          h.x += 6 * b.dir;
+          h.el.style.left = h.x + 'px';
+        }
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  startHearts.addEventListener('click', ()=>{
+    if(running) return;
+    hearts.forEach(h=>h.el.remove()); hearts=[]; blockers.forEach(b=>b.el.remove()); blockers=[];
+    heartsCollected=0; lives=5; updateHUD();
+    running=true; spawnBlockersInit(); spawnTimer = setInterval(spawnHeartOnce, 650); loop();
+  });
+
+  resetHearts.addEventListener('click', ()=>{
+    running=false; clearInterval(spawnTimer);
+    hearts.forEach(h=>h.el.remove()); hearts=[]; blockers.forEach(b=>b.el.remove()); blockers=[];
+    heartsCollected=0; lives=5; updateHUD();
+    fullSplash.style.display='none';
+    document.getElementById('overlay').style.display='none';
+  });
+
+  // full splash close + back
+  document.getElementById('closeSplash').addEventListener('click', ()=> {
+    document.getElementById('fullSplash').style.display='none';
+    burstConfetti(false);
+  });
+  document.getElementById('backSplash').addEventListener('click', ()=> {
+    document.getElementById('fullSplash').style.display='none';
+    // return to games; keep the finished state visible (no auto-reset)
+  });
+
+  window._resetHearts = ()=> resetHearts.click();
+})();
+
+/* ---------------- BALLOON POP (persistent chips + text-only modal win) ---------------- */
+(function(){
+  const play = document.getElementById('balloonPlay');
+  const startBtn = document.getElementById('startBalloons');
+  const resetBtn = document.getElementById('resetBalloons');
+  const nextLetterEl = document.getElementById('nextLetter');
+  const revealedEl = document.getElementById('revealedCount');
+  const overlay = document.getElementById('overlay');
+  const revealBox = document.getElementById('revealBox');
+  const revealedRow = document.getElementById('revealedRow');
+
+  const sequence = [
+    {L:'N',W:'Noble'},{L:'K',W:'Kooky'},{L:'C',W:'Creative'},{L:'H',W:'Humble'},
+    {L:'A',W:'Ambitious'},{L:'N',W:'Nonstop'},{L:'D',W:'Dazzling'},{L:'A',W:'Adorable'},
+    {L:'N',W:'Nurturing'},{L:'A',W:'Authentic'}
+  ];
+  let index=0, active=false, spawnId=null;
+  play.style.position='relative';
+  function renderHUD(){ nextLetterEl.textContent = sequence[index]?sequence[index].L:'—'; revealedEl.textContent = index; }
+
+  function makeBalloon(){
+    if(!active) return;
+    const pr = play.getBoundingClientRect();
+    const el = document.createElement('div'); el.className='balloon';
+    const size = Math.floor(Math.random()*36)+54;
+    el.style.width = size + 'px'; el.style.height = Math.round(size*1.2) + 'px';
+    const x = Math.random()*(pr.width - size - 16) + 8;
+    el.style.left = x + 'px'; el.style.bottom = '-160px';
+    const hue = Math.floor(Math.random()*360);
+    el.style.background = `radial-gradient(circle at 30% 25%, hsl(${hue} 85% 92%), hsl(${hue} 70% 60%))`;
+    const s = document.createElement('div'); s.className='string'; el.appendChild(s);
+    play.appendChild(el);
+    const dur = 6500 + Math.random()*7000; const start=performance.now();
+    function frame(t){
+      if(!active){ try{ el.remove(); }catch(e){} return; }
+      const p = Math.min(1,(t-start)/dur);
+      const eased = p<0.6? (p/0.6) : (0.6 + (p-0.6)*0.9);
+      const y = -160 + (pr.height + 280) * eased;
+      el.style.bottom = y + 'px';
+      el.style.left = (x + Math.sin(p*6 +(x/100))*18) + 'px';
+      if(p<1) requestAnimationFrame(frame); else try{ el.remove(); }catch(e){}
+    }
+    requestAnimationFrame(frame);
+
+    el.addEventListener('click', ()=>{
+      try{ el.remove(); }catch(e){}
+      if(index < sequence.length){
+        const obj = sequence[index];
+        // persistent chip
+        const chip = document.createElement('div'); chip.className='chip'; chip.textContent = obj.L + ' — ' + obj.W;
+        revealedRow.appendChild(chip);
+        index++; renderHUD(); burstConfetti(false);
+
+        // small transient popup
+        showPopup(obj.L + ' — ' + obj.W);
+
+        if(index >= sequence.length){
+          // text-only modal (no image)
+          revealBox.innerHTML = `
+            <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+              <h2 class="modalTitle">🎉 HAPPY 21st BDAY CHILDUUU</h2>
+              <div class="modalSub">You revealed all letters — party time! 🎂</div>
+              <div style="margin-top:14px"><button id="closeReveal" class="small">Close</button> <button id="backReveal" class="small">Back</button></div>
+            </div>`;
+          overlay.style.display = 'flex';
+          burstConfetti(true);
+
+          document.getElementById('closeReveal').addEventListener('click', ()=> {
+            overlay.style.display='none';
+            revealBox.innerHTML = document.getElementById('revealDefault').innerHTML;
+          });
+          document.getElementById('backReveal').addEventListener('click', ()=> {
+            overlay.style.display='none';
+            revealBox.innerHTML = document.getElementById('revealDefault').innerHTML;
+          });
+        }
+      }
+    }, {passive:true});
+  }
+
+  function showPopup(txt){
+    const p = document.createElement('div');
+    p.style.position='absolute'; p.style.right='12px'; p.style.top='12px'; p.style.padding='8px 10px'; p.style.borderRadius='8px';
+    p.style.background='linear-gradient(90deg,var(--accent1),var(--accent2))'; p.style.color='#071422'; p.style.fontWeight=900; p.style.zIndex=9000;
+    p.textContent = txt;
+    document.getElementById('balloonArea').appendChild(p);
+    setTimeout(()=> p.remove(),1000);
+  }
+
+  startBalloons.addEventListener('click', ()=>{ if(active) return; active=true; (function loop(){ if(!active) return; makeBalloon(); spawnId = setTimeout(loop, 350 + Math.random()*700); })(); });
+  resetBalloons.addEventListener('click', ()=>{ active=false; clearTimeout(spawnId); play.querySelectorAll('.balloon').forEach(e=>e.remove()); index=0; renderHUD(); revealedRow.innerHTML=''; });
+  window._resetBalloons = ()=> resetBalloons.click();
+  renderHUD();
+})();
+
+/* --------------- TREASURE HUNT (unchanged) --------------- */
+(function(){
+  const area = document.getElementById('treasureArea');
+  const startBtn = document.getElementById('startTreasure');
+  const resetBtn = document.getElementById('resetTreasure');
+  const hintBtn = document.getElementById('hintTreasure');
+  const foundEl = document.getElementById('treasureFound');
+  const hintEl = document.getElementById('treasureHints');
+
+  const REAL_ITEMS = ['GEM','COIN','MAP','CROWN'];
+  const DECOY_POOL = ['ROCK','LEAF','BONE','STICK','PETAL','BUTTON','RIBBON','SHELL','ACORN','MUSH'];
+  let placed = [], found=0, hints=3;
+
+  area.style.position='relative';
+  function placeAll(){
+    area.innerHTML=''; placed=[]; found=0; hints=3; foundEl.textContent=found; hintEl.textContent=hints;
+    const decoyCount=10;
+    for(let i=0;i<decoyCount;i++){
+      const label = DECOY_POOL[Math.floor(Math.random()*DECOY_POOL.length)];
+      const el = document.createElement('div'); el.className='treasure decoy'; el.textContent = label;
+      positionElementRandom(el);
+      el.addEventListener('click', ()=>{ el.style.transform='translate(-50%,-50%) scale(0.92)'; el.style.opacity='0.6'; setTimeout(()=>{ el.style.transform='translate(-50%,-50%) scale(1)'; el.style.opacity='1'; },220); try{ new Audio('https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg').play().catch(()=>{}); }catch(e){} });
+      area.appendChild(el);
+    }
+    for(let i=0;i<REAL_ITEMS.length;i++){
+      let pos=null; for(let t=0;t<200;t++){
+        const x=6 + Math.random()*88; const y=8 + Math.random()*84; let ok=true; for(const p of placed) if(Math.hypot(p.x-x,p.y-y) < 12){ ok=false; break; } if(ok){ pos={x,y}; break; }
+      }
+      const el = document.createElement('div'); el.className='treasure'; el.textContent = REAL_ITEMS[i]; el.dataset.real='1';
+      el.style.left = pos? pos.x + '%' : (10 + i*20) + '%';
+      el.style.top  = pos? pos.y + '%' : (20 + i*16) + '%';
+      el.addEventListener('click', ()=>{
+        if(el.dataset.found) return; el.dataset.found='1'; el.style.opacity='0.35'; el.style.transform='translate(-50%,-50%) scale(0.92)'; found++; foundEl.textContent=found;
+        try{ new Audio('https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg').play().catch(()=>{}); }catch(e){}
+        burstConfetti(false);
+        if(found >= REAL_ITEMS.length){
+          const overlay = document.getElementById('overlay'); overlay.style.display='flex';
+          const revealDiv = document.getElementById('revealBox');
+          revealDiv.innerHTML = `<video id="rewardVid" width="100%" controls autoplay playsinline style="border-radius:10px"><source src="radhika.mp4" type="video/mp4">Your browser cannot play the video.</video><div style="margin-top:12px"><button id="closeVideoBtn" class="small">Close</button> <button id="backVideoBtn" class="small">Back</button></div>`;
+          document.getElementById('closeVideoBtn').addEventListener('click', ()=> {
+            overlay.style.display='none';
+            const revealBox = document.getElementById('revealBox');
+            revealBox.innerHTML = document.getElementById('revealDefault').innerHTML;
+          });
+          document.getElementById('backVideoBtn').addEventListener('click', ()=> {
+            overlay.style.display='none';
+            const revealBox = document.getElementById('revealBox');
+            revealBox.innerHTML = document.getElementById('revealDefault').innerHTML;
+          });
+          burstConfetti(true);
+        }
+      });
+      area.appendChild(el); placed.push({x: parseFloat(el.style.left), y: parseFloat(el.style.top)});
+    }
+  }
+  function positionElementRandom(el){ const x = 6 + Math.random()*88; const y = 8 + Math.random()*84; el.style.left = x + '%'; el.style.top = y + '%'; }
+  function useHint(){ if(hints<=0){ alert('No hints left'); return; } hints--; hintEl.textContent=hints; const rem = Array.from(area.querySelectorAll('.treasure[data-real]')).filter(e=>!e.dataset.found); if(rem.length===0) return; const pick = rem[Math.floor(Math.random()*rem.length)]; pick.style.boxShadow='0 0 28px 8px rgba(255,211,107,0.95)'; pick.style.zIndex=9999; setTimeout(()=>{ pick.style.boxShadow=''; pick.style.zIndex=''; },1400); }
+  startTreasure.addEventListener('click', ()=> placeAll());
+  resetTreasure.addEventListener('click', ()=> placeAll());
+  hintTreasure.addEventListener('click', ()=> useHint());
+  placeAll(); window._resetTreasure = ()=> resetTreasure.click();
+})();
+
+/* ---------------- overlay close & global reset ---------------- */
+document.addEventListener('click', ()=>{}, {once:true}); // unlock audio policy
+
+// default reveal close/back
+document.getElementById('closeReveal').addEventListener('click', ()=> { document.getElementById('overlay').style.display='none'; });
+document.getElementById('backReveal').addEventListener('click', ()=> { document.getElementById('overlay').style.display='none'; });
+
+// Back to birthday.html button (top)
+document.getElementById('backToBirthday').addEventListener('click', ()=>{
+  // navigate to birthday.html (same folder)
+  window.location.href = 'birthday.html';
+});
+
+// full-splash back/close wired above
+document.getElementById('globalReset').addEventListener('click', ()=>{
+  try{ window._resetHearts(); }catch(e){} try{ window._resetBalloons(); }catch(e){} try{ window._resetTreasure(); }catch(e){} document.getElementById('overlay').style.display='none'; document.getElementById('fullSplash').style.display='none'; setTimeout(()=>{ try{ confettiCanvas.style.display='none' }catch(e){} },150);
+});
+
+// lightweight animations injected
+(function addAnims(){
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes float{ 0%{transform:translateY(0)}50%{transform:translateY(8px)}100%{transform:translateY(0)} }
+    @keyframes bob{ 0%{transform:translateY(0)}50%{transform:translateY(-8px)}100%{transform:translateY(0)} }
+    @keyframes spin{ 0%{transform:rotate(0)}100%{transform:rotate(360deg)} }
+  `;
+  document.head.appendChild(style);
+})();
+</script>
+</body>
+</html>

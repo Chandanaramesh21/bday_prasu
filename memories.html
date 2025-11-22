@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Memories — Images & Videos</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-1:#07061a; --bg-2:#071b2f;
+    --card:#0b1a27; --muted:rgba(255,255,255,0.08);
+    --accent1:#ff6fa3; --accent2:#ffd36b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:'Poppins',system-ui,Segoe UI,Roboto,Arial;color:#fff;background:linear-gradient(180deg,var(--bg-1),var(--bg-2));-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+
+  .wrap{max-width:1200px;margin:18px auto;padding:22px;position:relative;z-index:2}
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .title-block{display:flex;flex-direction:column;gap:6px}
+  h1{font-size:26px;margin:0}
+  .subtitle{opacity:0.9;font-size:14px}
+  .message{margin-top:8px;background:linear-gradient(90deg,var(--accent1),var(--accent2));padding:12px;border-radius:12px;color:#071422;font-weight:800;display:inline-block;box-shadow:0 20px 60px rgba(0,0,0,0.5)}
+
+  .controls{display:flex;gap:10px;align-items:center}
+  .btn{background:linear-gradient(90deg,var(--accent1),var(--accent2));border:none;padding:10px 14px;border-radius:12px;color:#071422;font-weight:800;cursor:pointer;box-shadow:0 20px 50px rgba(0,0,0,0.5)}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#fff}
+  .back{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:10px;color:#fff}
+
+  .gallery-wrap{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:18px;border-radius:16px;border:1px solid var(--muted);box-shadow:0 30px 90px rgba(0,0,0,0.6)}
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;align-items:stretch}
+  @media (max-width:1200px){ .grid{grid-template-columns:repeat(5,1fr)} }
+  @media (max-width:1000px){ .grid{grid-template-columns:repeat(4,1fr)} }
+  @media (max-width:720px){ .grid{grid-template-columns:repeat(2,1fr)} }
+
+  .tile{position:relative;width:100%;padding-top:100%;border-radius:12px;overflow:hidden;background:#0b1520;transform-origin:center;cursor:pointer;will-change:transform,box-shadow}
+  .tileInner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .thumb{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s cubic-bezier(.2,.9,.2,1),filter .3s}
+  .tile:hover{transform:translateY(-8px) scale(1.02);box-shadow:0 30px 80px rgba(0,0,0,0.6)}
+  .tile:hover .thumb{transform:scale(1.06) rotate(-1deg);filter:brightness(1.02) saturate(1.05)}
+  .label{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,0.5);padding:6px 8px;border-radius:999px;font-weight:700;font-size:12px}
+  .placeholder{display:flex;align-items:center;justify-content:center;flex-direction:column;padding:8px;background:linear-gradient(90deg,#ffd36b,#ff6fa3);color:#071422;height:100%;width:100%;font-weight:800}
+
+  .videoBadge{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,0.6);padding:6px 8px;border-radius:8px;font-weight:800;font-size:12px}
+  .playIcon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:6}
+  .playIcon svg{width:20px;height:20px;fill:#ffd36b}
+
+  .tile.hidden{opacity:0;transform:translateY(24px) scale(0.96)}
+  .tile.show{opacity:1;transform:none;transition:opacity 520ms ease, transform 520ms cubic-bezier(.2,.9,.2,1)}
+
+  .bundleOverlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:60;background:linear-gradient(180deg,rgba(0,0,0,0.6),rgba(0,0,0,0.85))}
+  .bundle{width:520px;height:360px;position:relative}
+  .bundleCard{position:absolute;width:420px;height:260px;border-radius:12px;overflow:hidden;box-shadow:0 30px 100px rgba(0,0,0,0.7);border:6px solid rgba(255,255,255,0.04);background:#000;transform-origin:center}
+  .bundleCard img{width:100%;height:100%;object-fit:cover}
+
+  .lightbox{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(0,0,0,0.6),rgba(0,0,0,0.95));z-index:80;padding:18px}
+  .lbCard{width:min(1100px,94%);max-height:92vh;background:linear-gradient(180deg,#071226,#081a2f);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;box-shadow:0 30px 90px rgba(0,0,0,0.7)}
+  .lbFrame{width:100%;flex:1;display:flex;align-items:center;justify-content:center;padding:8px;perspective:1400px}
+  .lbImg,.lbVideo{max-width:100%;max-height:78vh;border-radius:10px;box-shadow:0 30px 90px rgba(0,0,0,0.7);background:#000;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.9,.2,1)}
+  .lbVideo{width:100%;height:auto}
+  .lbControls{display:flex;gap:10px;margin-top:12px}
+  .iconBtn{background:rgba(255,255,255,0.06);border:0;color:#fff;padding:9px 12px;border-radius:10px;cursor:pointer;font-weight:700}
+
+  canvas.conf{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:100;display:none}
+
+  .footer{margin-top:12px;font-size:13px;opacity:0.9;text-align:center}
+</style>
+</head>
+<body>
+
+  <div class="wrap">
+    <header>
+      <div class="title-block">
+        <div style="display:flex;align-items:center;gap:12px">
+          <h1>Memories — Images & Videos</h1>
+          <div class="message">Happy 21st — Celebrate with photos & videos! 🎉</div>
+        </div>
+        <div class="subtitle">Click any tile to open (images & videos). Use Randomize for a surprise.</div>
+      </div>
+
+      <div class="controls">
+        <a href="birthday.html" class="back">← Back</a>
+        <button id="openBundle" class="btn">Open Gallery</button>
+        <button id="randomize" class="btn ghost">Randomize</button>
+      </div>
+    </header>
+
+    <section class="gallery-wrap" aria-label="Photos and videos">
+      <div id="grid" class="grid" role="list"></div>
+      <div class="footer">Tip: ← and → navigate in lightbox. Esc closes. If files fail to load, run a local server (python -m http.server 8000).</div>
+    </section>
+  </div>
+
+  <div id="bundleOverlay" class="bundleOverlay" aria-hidden="true">
+    <div id="bundle" class="bundle" role="dialog" aria-label="Opening pile of memories"></div>
+  </div>
+
+  <div id="lightbox" class="lightbox" aria-hidden="true">
+    <div class="lbCard" role="document">
+      <div class="lbFrame" id="lbFrame"></div>
+      <div class="lbControls">
+        <button id="prev" class="iconBtn">◀ Prev</button>
+        <button id="next" class="iconBtn">Next ▶</button>
+        <button id="rand" class="iconBtn">🔀 Random</button>
+        <button id="close" class="iconBtn">✕ Close</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti" class="conf"></canvas>
+
+<script>
+/* ====== Config ====== */
+const IMG_FOLDER = './';
+const IMG_BASE = 'image';
+const IMG_EXT = '.jpg';
+const IMG_COUNT = 127;
+
+const VIDEO_BASE = 'ved';
+const VIDEO_EXT = '.mp4';
+const VIDEO_COUNT = 4;
+
+/* ====== State ====== */
+const grid = document.getElementById('grid');
+const openBundleBtn = document.getElementById('openBundle');
+const randomizeBtn = document.getElementById('randomize');
+const bundleOverlay = document.getElementById('bundleOverlay');
+const bundle = document.getElementById('bundle');
+
+const lightbox = document.getElementById('lightbox');
+const lbFrame = document.getElementById('lbFrame');
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+const randBtn = document.getElementById('rand');
+const closeBtn = document.getElementById('close');
+const confettiCanvas = document.getElementById('confetti');
+const confettiCtx = confettiCanvas.getContext && confettiCanvas.getContext('2d') || null;
+
+let items = [];   // mixed array: {type:'image'|'video', id, src, el}
+let order = [];   // indices into items
+let current = 0;
+
+/* ====== Helpers ====== */
+function rand(min,max){ return Math.random()*(max-min)+min; }
+
+/* create image tile object */
+function makeImageObj(i){
+  const src = `${IMG_FOLDER}${IMG_BASE}${i}${IMG_EXT}`;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'tile hidden';
+  wrapper.tabIndex = 0;
+  const inner = document.createElement('div'); inner.className='tileInner';
+  const img = document.createElement('img'); img.className='thumb'; img.alt = `image${i}`; img.loading='lazy';
+  img.src = src;
+  img.onerror = ()=> {
+    inner.innerHTML = '';
+    const ph = document.createElement('div'); ph.className='placeholder';
+    ph.innerHTML = `<div>Missing</div><div style="font-size:12px;margin-top:6px">${IMG_BASE}${i}${IMG_EXT}</div>`;
+    inner.appendChild(ph);
+    console.warn('Failed to load', src);
+  };
+  inner.appendChild(img);
+  wrapper.appendChild(inner);
+  const label = document.createElement('div'); label.className='label'; label.textContent = `#${i}`;
+  wrapper.appendChild(label);
+  wrapper.addEventListener('click', ()=> openAtIndex(parseInt(wrapper.dataset.gridIndex,10)));
+  wrapper.addEventListener('keydown', (e)=> { if(e.key==='Enter'||e.key===' ') wrapper.click(); });
+  return { type:'image', id:i, src, el:wrapper };
+}
+
+/* create video tile object (poster-less fallback) */
+function makeVideoObj(i){
+  const src = `${IMG_FOLDER}${VIDEO_BASE}${i}${VIDEO_EXT}`;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'tile hidden';
+  wrapper.tabIndex = 0;
+  const inner = document.createElement('div'); inner.className='tileInner';
+  // use a neutral background + play icon overlay
+  const poster = document.createElement('div'); poster.style.width='100%'; poster.style.height='100%'; poster.style.display='flex'; poster.style.alignItems='center'; poster.style.justifyContent='center'; poster.style.background='linear-gradient(180deg,#051022,#061b32)';
+  const iconWrap = document.createElement('div'); iconWrap.className='playIcon';
+  iconWrap.innerHTML = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8 5v14l11-7z"/></svg>`;
+  poster.appendChild(iconWrap);
+  inner.appendChild(poster);
+  wrapper.appendChild(inner);
+  const label = document.createElement('div'); label.className='label'; label.textContent = `Vid ${i}`;
+  wrapper.appendChild(label);
+  const badge = document.createElement('div'); badge.className='videoBadge'; badge.textContent='VIDEO'; wrapper.appendChild(badge);
+  wrapper.addEventListener('click', ()=> openAtIndex(parseInt(wrapper.dataset.gridIndex,10)));
+  wrapper.addEventListener('keydown', (e)=> { if(e.key==='Enter'||e.key===' ') wrapper.click(); });
+  return { type:'video', id:i, src, el:wrapper };
+}
+
+/* build items (images first, then videos appended) */
+function buildItems(){
+  items = [];
+  for(let i=1;i<=IMG_COUNT;i++) items.push(makeImageObj(i));
+  for(let v=1; v<=VIDEO_COUNT; v++) items.push(makeVideoObj(v));
+  order = items.map((_,i)=>i);
+}
+
+/* render grid */
+function renderGrid(stagger=true){
+  grid.innerHTML = '';
+  for(let pos=0; pos<order.length; pos++){
+    const idx = order[pos];
+    const it = items[idx];
+    it.el.dataset.gridIndex = pos;
+    it.el.classList.add('hidden');
+    grid.appendChild(it.el);
+    if(stagger){
+      setTimeout(()=> {
+        it.el.classList.add('show');
+        it.el.classList.remove('hidden');
+      }, 80 + pos*10);
+    } else {
+      it.el.classList.remove('hidden');
+      it.el.classList.add('show');
+    }
+  }
+}
+
+/* bundle opening animation */
+function showBundleAndSpread(){
+  bundle.innerHTML = '';
+  const sample = Math.min(14, items.length);
+  const picks = [];
+  for(let i=0;i<sample;i++) picks.push(items[Math.floor(Math.random()*items.length)].src);
+  picks.forEach((src,i)=>{
+    const c = document.createElement('div'); c.className='bundleCard'; c.style.zIndex=100+i;
+    c.style.transform = `translateZ(${i*3}px) rotate(${rand(-8,8)}deg) translate(${rand(-6,6)}px,${rand(-6,6)}px)`;
+    const im = document.createElement('img'); im.src = src;
+    c.appendChild(im); bundle.appendChild(c);
+  });
+  bundleOverlay.style.display = 'flex';
+  setTimeout(()=> {
+    const cards = Array.from(bundle.children);
+    cards.forEach((c, idx) => {
+      const ang = (idx / cards.length) * Math.PI * 2 + rand(-0.3,0.3);
+      const tx = Math.cos(ang) * (220 + Math.random()*260);
+      const ty = Math.sin(ang) * (120 + Math.random()*140);
+      c.style.transition = `transform ${900 + Math.random()*500}ms cubic-bezier(.2,.9,.2,1), opacity 700ms`;
+      c.style.transform = `translate(${tx}px, ${ty}px) rotate(${rand(-90,90)}deg) scale(${1 + Math.random()*0.6})`;
+      c.style.opacity = 0;
+    });
+    setTimeout(()=> {
+      renderGrid(true);
+      setTimeout(()=> bundleOverlay.style.display = 'none', 1000);
+      runConfetti();
+    }, 420);
+  }, 700);
+}
+
+/* randomize and animate */
+function randomizeGrid(){
+  for(let i=order.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  Array.from(grid.children).forEach((el,idx)=>{
+    el.style.transition = 'transform 420ms ease, opacity 420ms';
+    el.style.transform = `translate(${rand(-12,12)}px, ${rand(-8,8)}px) rotate(${rand(-4,4)}deg)`;
+  });
+  setTimeout(()=> {
+    renderGrid(true);
+    runConfetti(28);
+  }, 220);
+}
+
+/* ===== lightbox (image/video) ===== */
+function openAtIndex(gridIndex){
+  current = gridIndex;
+  showLightboxMedia();
+  lightbox.style.display = 'flex';
+  // slight pop tilt
+  const media = lbFrame.firstElementChild;
+  if(media) media.style.transform = 'rotateX(10deg) rotateY(-6deg) translateZ(12px) scale(.98)';
+  setTimeout(()=> { if(media) media.style.transform = 'rotateX(0) rotateY(0) translateZ(0) scale(1)'; }, 220);
+}
+function closeLightbox(){ 
+  // if video playing, pause and remove
+  const m = lbFrame.firstElementChild;
+  if(m && m.tagName === 'VIDEO'){ try{ m.pause(); }catch(e){} }
+  lbFrame.innerHTML = ''; 
+  lightbox.style.display = 'none'; 
+}
+
+function showLightboxMedia(){
+  lbFrame.innerHTML = '';
+  const idx = order[current];
+  const it = items[idx];
+  if(!it) return;
+  if(it.type === 'image'){
+    const img = document.createElement('img'); img.className='lbImg'; img.src = it.src; img.alt = `image${it.id}`;
+    lbFrame.appendChild(img);
+  } else {
+    const vid = document.createElement('video'); vid.className='lbVideo'; vid.src = it.src; vid.controls = true; vid.autoplay = true; vid.playsInline = true; vid.muted = false;
+    // autoplay is allowed if user interaction happened (they clicked the tile). If browser blocks autoplay, user can press play.
+    lbFrame.appendChild(vid);
+  }
+}
+
+/* prev/next/random controls */
+prevBtn.addEventListener('click', ()=> { current = (current - 1 + order.length) % order.length; showLightboxMedia(); });
+nextBtn.addEventListener('click', ()=> { current = (current + 1) % order.length; showLightboxMedia(); });
+randBtn.addEventListener('click', ()=> { current = Math.floor(Math.random()*order.length); showLightboxMedia(); });
+closeBtn.addEventListener('click', closeLightbox);
+lightbox.addEventListener('click', (e)=> { if(e.target === lightbox) closeLightbox(); });
+document.addEventListener('keydown', (e)=> {
+  if(lightbox.style.display === 'flex'){
+    if(e.key === 'ArrowLeft') prevBtn.click();
+    if(e.key === 'ArrowRight') nextBtn.click();
+    if(e.key === 'Escape') closeLightbox();
+  }
+});
+
+/* lightbox interactive tilt */
+(function attachTilt(){
+  const frameEl = document.querySelector('.lbFrame');
+  frameEl?.addEventListener('mousemove', (e)=>{
+    const rect = frameEl.getBoundingClientRect();
+    const cx = rect.left + rect.width/2;
+    const cy = rect.top + rect.height/2;
+    const dx = (e.clientX - cx) / rect.width;
+    const dy = (e.clientY - cy) / rect.height;
+    const media = lbFrame.firstElementChild;
+    if(media) media.style.transform = `rotateX(${(-dy*8).toFixed(2)}deg) rotateY(${(dx*8).toFixed(2)}deg) translateZ(8px)`;
+  });
+  frameEl?.addEventListener('mouseleave', ()=> { const media = lbFrame.firstElementChild; if(media) media.style.transform = 'rotateX(0) rotateY(0) translateZ(0)'; });
+})();
+
+/* ===== confetti ===== */
+function resizeCanvas(){ if(!confettiCtx) return; confettiCanvas.width = innerWidth; confettiCanvas.height = innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function runConfetti(count=80){
+  if(!confettiCtx) return;
+  confettiCanvas.style.display = 'block';
+  const parts = [];
+  for(let i=0;i<count;i++){
+    parts.push({ x: Math.random()*confettiCanvas.width, y:-Math.random()*confettiCanvas.height, vx:rand(-3,3), vy:rand(2,6), w:6+Math.random()*8, h:6+Math.random()*8, life: 120+Math.random()*200, col:`hsl(${Math.floor(Math.random()*360)} 85% 65%)`});
+  }
+  (function draw(){
+    confettiCtx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+    for(let i=parts.length-1;i>=0;i--){
+      const p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.08;
+      confettiCtx.fillStyle = p.col; confettiCtx.fillRect(p.x, p.y, p.w, p.h);
+      p.life--;
+      if(p.life <=0 || p.y > confettiCanvas.height + 40) parts.splice(i,1);
+    }
+    if(parts.length) requestAnimationFrame(draw);
+    else setTimeout(()=> confettiCanvas.style.display='none', 100);
+  })();
+}
+
+/* small background decor */
+function spawnDecor(){
+  for(let i=0;i<8;i++){
+    const d = document.createElement('div');
+    d.style.position='fixed'; d.style.left = `${rand(6,92)}%`; d.style.bottom = `${-rand(6,20)}vh`;
+    const size = rand(36,96); d.style.width = d.style.height = `${size}px`; d.style.borderRadius = '50%';
+    d.style.zIndex = 3; d.style.pointerEvents = 'none';
+    d.style.background = (Math.random()<0.5) ? `radial-gradient(circle at 30% 30%, #fff8e0, #ffd36b)` : `radial-gradient(circle at 30% 30%, #fff0f6, #ff7aa2)`;
+    d.style.opacity = 0.95; d.style.transition = `transform ${12+Math.random()*6}s linear, bottom ${12+Math.random()*6}s linear, opacity 2s`;
+    document.body.appendChild(d);
+    requestAnimationFrame(()=> { d.style.bottom = `${110 + Math.random()*40}%`; d.style.transform = `translateY(-10vh) rotate(${rand(-360,360)}deg)`; d.style.opacity = 0.9; });
+    setTimeout(()=> d.remove(), 14000 + Math.random()*6000);
+  }
+}
+spawnDecor();
+
+/* ===== wiring UI ===== */
+openBundleBtn.addEventListener('click', ()=> showBundleAndSpread());
+randomizeBtn.addEventListener('click', ()=> randomizeGrid());
+
+/* ===== init ===== */
+(function init(){
+  buildItems();
+  renderGrid(false);
+  // initially hide tiles visually until bundle spreads, then show them
+  Array.from(grid.children).forEach(el => { el.classList.remove('show'); el.classList.add('hidden'); });
+  // automatically show bundle then spread
+  setTimeout(()=> showBundleAndSpread(), 420);
+})();
+</script>
+</body>
+</html>

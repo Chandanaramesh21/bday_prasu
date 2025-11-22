@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Happy Birthday Prasu</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pink:#ff2e86;
+    --cyan:#67dcff;
+    --gold: #ffd36b;
+    --glass: rgba(255,255,255,0.08);
+    --text: #fff;
+  }
+
+  html,body{
+    height:100%;
+    margin:0;
+    font-family:'Poppins',system-ui,Arial;
+    background: #000;
+    color:var(--text);
+    overflow:hidden;
+  }
+
+  body::before{
+    content:'';
+    position:fixed; inset:0;
+    background: radial-gradient(circle at 20% 10%, rgba(20,24,60,0.85), rgba(0,0,0,1) 55%);
+    z-index:-20;
+    pointer-events:none;
+  }
+
+  /* background video */
+  #bgvid{
+    position:fixed; inset:0;
+    width:100%; height:100%;
+    object-fit:cover;
+    z-index:-18;
+    filter:brightness(.7) contrast(1.05) saturate(1.05);
+    pointer-events:none;
+  }
+
+  .overlay-tint{
+    position:fixed; inset:0;
+    background: linear-gradient(180deg, rgba(10,8,26,0.18), rgba(0,0,0,0.32));
+    z-index:-15; pointer-events:none;
+  }
+
+  canvas.effect {
+    position:fixed; inset:0; z-index:2; pointer-events:none;
+  }
+
+  .balloon {
+    position:fixed;
+    width:72px; height:100px; border-radius:50% 50% 45% 45%;
+    pointer-events:none; z-index:8; opacity:0.95;
+    box-shadow: inset -6px -10px 20px rgba(255,255,255,0.18);
+  }
+  .balloon.b1{ left:6vw; bottom:-140px; background:linear-gradient(180deg,#ff94c7,#ff5fa9); animation:rise 12s linear infinite;}
+  .balloon.b2{ left:22vw; bottom:-160px; background:linear-gradient(180deg,#9ef0ff,#6fdcff); animation:rise 11s linear infinite; animation-delay:1.2s;}
+  .balloon.b3{ left:44vw; bottom:-150px; background:linear-gradient(180deg,#fff1a8,#ffd76b); animation:rise 13s linear infinite; animation-delay:0.6s;}
+  .balloon.b4{ left:66vw; bottom:-130px; background:linear-gradient(180deg,#f0c6ff,#d98cff); animation:rise 10s linear infinite; animation-delay:2s;}
+  .balloon.b5{ left:82vw; bottom:-170px; background:linear-gradient(180deg,#bfffe8,#8feef2); animation:rise 14s linear infinite; animation-delay:3s;}
+  @keyframes rise{ 0%{ transform:translateY(0) } 100%{ transform:translateY(-140vh) } }
+
+  .petal{ position:fixed; font-size:26px; z-index:7; pointer-events:none; animation:petalDown linear infinite; opacity:0.95; }
+  @keyframes petalDown{ 0%{ transform:translateY(-10vh) rotate(0deg) } 100%{ transform:translateY(120vh) rotate(360deg) } }
+
+  .sparkle {
+    position:fixed; width:12px; height:12px; border-radius:50%;
+    background: radial-gradient(circle at 35% 35%, #fff9d6, rgba(255,215,140,0.8) 50%, transparent 75%);
+    box-shadow: 0 0 18px rgba(255,215,140,0.9);
+    z-index:9; pointer-events:none; animation:twinkle 2.2s infinite ease-in-out;
+  }
+  .sparkle.s1{ left:8%; top:14%; animation-delay:0s}
+  .sparkle.s2{ left:40%; top:10%; animation-delay:.6s}
+  .sparkle.s3{ left:74%; top:18%; animation-delay:1.2s}
+  @keyframes twinkle{ 0%{ transform:scale(.8); opacity:1 } 50%{ transform:scale(1.7); opacity:0.18 } 100%{ transform:scale(.8); opacity:1 } }
+
+  .dancer {
+    position:fixed; font-size:46px; z-index:10; pointer-events:none; animation:popDance 1.8s infinite ease-in-out;
+    text-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  }
+  .dancer.d1{ left:4%; bottom:8%; animation-delay:0s; transform-origin:center; }
+  .dancer.d2{ right:4%; bottom:12%; animation-delay:.2s; }
+  @keyframes popDance{ 0%{ transform:translateY(0) } 50%{ transform:translateY(-12px) rotate(-6deg) } 100%{ transform:translateY(0) } }
+
+  .stage {
+    position:relative; z-index:12; height:100vh; display:flex; align-items:center; justify-content:center; gap:36px; padding:28px;
+  }
+
+  .side {
+    width:320px; height:420px; border-radius:16px; overflow:hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    transform:translateZ(0); transition:transform .28s ease, box-shadow .28s;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+  }
+  .side img { width:100%; height:100%; object-fit:cover; display:block; user-select:none; }
+  .side:hover { transform: translateY(-10px) scale(1.03); box-shadow: 0 40px 100px rgba(0,0,0,0.7); }
+
+  .side .sticker { position:absolute; font-size:46px; z-index:13; pointer-events:none; transform-origin:center; animation:stickerFloat 3s ease-in-out infinite; }
+  @keyframes stickerFloat{ 0%{ transform:translateY(0) } 50%{ transform:translateY(-12px) } 100%{ transform:translateY(0) } }
+
+  .card {
+    width:420px; min-height:360px; border-radius:20px; padding:22px; background:var(--glass);
+    backdrop-filter: blur(14px); box-shadow: 0 30px 80px rgba(0,0,0,0.65);
+    display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center;
+    transform: translateY(10px);
+  }
+  .card h1 { margin:8px 0 6px; font-size:1.6rem; text-shadow:0 6px 18px rgba(255,120,180,0.08); }
+  .card p { margin:0; color:rgba(255,255,255,0.85); font-weight:600; }
+
+  .inputs{ width:100%; display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+  input[type="text"], input[type="password"]{
+    width:100%; padding:12px 14px; border-radius:10px; border:none; background:rgba(255,255,255,0.06); color:#fff; outline:none;
+  }
+  .btn {
+    width:100%; padding:12px 14px; border-radius:12px; border:none; background:linear-gradient(90deg,var(--pink),var(--cyan));
+    color:#fff; font-weight:800; cursor:pointer; margin-top:6px; box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+  }
+
+  .controls { position:fixed; right:16px; bottom:16px; z-index:35; display:flex; gap:10px; }
+  .ctrl { padding:10px 12px; background:rgba(255,255,255,0.06); border-radius:10px; color:#fff; border:1px solid rgba(255,255,255,0.06); cursor:pointer; }
+
+  @media (max-width:1000px){
+    .stage { flex-direction:column; gap:18px; padding:12px; align-items:center; }
+    .side { width:86%; height:260px; }
+    .card { width:92%; min-height:320px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- background video - make sure generated-vedio.mp4 sits in same folder -->
+  <video id="bgvid" autoplay muted loop playsinline preload="auto" poster="" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-18;">
+    <source src="generated-vedio.mp4" type="video/mp4">
+    Your browser does not support HTML5 video.
+  </video>
+  <div class="overlay-tint" aria-hidden="true"></div>
+
+  <!-- effect canvases -->
+  <canvas id="fireworks" class="effect" aria-hidden="true"></canvas>
+  <canvas id="confetti" class="effect" aria-hidden="true"></canvas>
+  <canvas id="sparks" class="effect" aria-hidden="true"></canvas>
+
+  <!-- decorations -->
+  <div class="balloon b1" aria-hidden="true"></div>
+  <div class="balloon b2" aria-hidden="true"></div>
+  <div class="balloon b3" aria-hidden="true"></div>
+  <div class="balloon b4" aria-hidden="true"></div>
+  <div class="balloon b5" aria-hidden="true"></div>
+
+  <div class="petal" style="left:10%; animation-duration:12s;">🌹</div>
+  <div class="petal" style="left:32%; animation-duration:9s;">🌸</div>
+  <div class="petal" style="left:60%; animation-duration:14s;">🌺</div>
+  <div class="sparkle s1"></div>
+  <div class="sparkle s2"></div>
+  <div class="sparkle s3"></div>
+
+  <div class="dancer d1">🕺</div>
+  <div class="dancer d2">💃</div>
+
+  <!-- main stage -->
+  <div class="stage" role="main" aria-live="polite">
+
+    <div class="side" aria-hidden="false">
+      <img src="image.png" alt="Left artwork">
+      <div class="sticker" style="left:8px;top:8px;">🎂</div>
+    </div>
+
+    <section class="card" role="region" aria-label="Birthday login">
+      <h1>🎉 Happy Birthday Prasu! 🎉</h1>
+      <p>Wishing you all the great things in life — sign in to open surprises</p>
+
+      <div class="inputs">
+        <input id="username" type="text" placeholder="Username" autocomplete="off" />
+        <input id="password" type="password" placeholder="Password" autocomplete="off" />
+        <button id="enterBtn" class="btn">✨ Some more surprises ✨</button>
+      </div>
+
+      <div id="loginMsg" style="margin-top:8px;color:var(--gold);font-weight:700;"></div>
+    </section>
+
+    <div class="side" aria-hidden="false">
+      <img src="birthdaypic.png" alt="Friend artwork">
+      <div class="sticker" style="right:8px;top:8px;">🎁</div>
+    </div>
+
+  </div>
+
+  <!-- corner controls (keep for pause/mute) -->
+  <div class="controls" role="region" aria-label="Video controls">
+    <button id="pauseBtn" class="ctrl">⏸ Pause</button>
+    <button id="muteBtn" class="ctrl">🔇 Mute</button>
+  </div>
+
+  <!-- optional pop sound -->
+  <audio id="popSound" src="pop.mp3" preload="auto"></audio>
+
+<script>
+/* Play attempt (no overlay) */
+const vid = document.getElementById('bgvid');
+vid.play().catch(()=>{/* autoplay may be blocked — silent */});
+
+const pauseBtn = document.getElementById('pauseBtn');
+const muteBtn = document.getElementById('muteBtn');
+const popSound = document.getElementById('popSound');
+
+pauseBtn.addEventListener('click', ()=> {
+  if(vid.paused) { vid.play().catch(()=>{}); pauseBtn.textContent='⏸ Pause'; }
+  else { vid.pause(); pauseBtn.textContent='▶ Play'; }
+});
+muteBtn.addEventListener('click', ()=> {
+  vid.muted = !vid.muted;
+  muteBtn.textContent = vid.muted ? '🔇 Mute' : '🔊 Unmute';
+});
+vid.addEventListener('play', ()=> pauseBtn.textContent='⏸ Pause');
+vid.addEventListener('pause', ()=> pauseBtn.textContent='▶ Play');
+vid.addEventListener('volumechange', ()=> muteBtn.textContent = vid.muted ? '🔇 Mute' : '🔊 Unmute');
+
+/* Fireworks, confetti and sparks (same engines as before) */
+(function(){
+  // fireworks canvas
+  const canvasF = document.getElementById('fireworks'); if(!canvasF) return;
+  const ctxF = canvasF.getContext('2d'); let Wf = canvasF.width = innerWidth, Hf = canvasF.height = innerHeight;
+  const fireworks = [];
+  function rand(a,b){ return Math.random()*(b-a)+a; }
+  function Fire(x,y){ this.p=[]; for(let i=0;i<45;i++){ this.p.push({x,y,angle:rand(0,Math.PI*2),speed:rand(1.6,5.6),alpha:1,hue:Math.floor(rand(0,360))}); } }
+  Fire.prototype.update = function(){ this.p.forEach(p=>{ p.x+=Math.cos(p.angle)*p.speed; p.y+=Math.sin(p.angle)*p.speed; p.speed*=0.995; p.alpha-=0.016; }); };
+  Fire.prototype.draw = function(){ this.p.forEach(p=>{ ctxF.globalAlpha = Math.max(0,p.alpha); ctxF.fillStyle = `hsl(${p.hue},100%,60%)`; ctxF.beginPath(); ctxF.arc(p.x,p.y,3,0,Math.PI*2); ctxF.fill(); if(Math.random()<0.08){ ctxF.fillStyle='rgba(255,215,140,0.9)'; ctxF.fillRect(p.x-1,p.y-1,2,2); } }); ctxF.globalAlpha=1; };
+  function spawnFire(x,y,count){ for(let i=0;i<count;i++) fireworks.push(new Fire(x+rand(-40,40), y+rand(-20,20))); }
+  setInterval(()=> spawnFire(rand(Wf*0.12,Wf*0.88), rand(Hf*0.07,Hf*0.25), Math.floor(rand(1,2))), 1800);
+  function loopF(){ Wf = canvasF.width = innerWidth; Hf = canvasF.height = innerHeight; ctxF.clearRect(0,0,Wf,Hf); for(let i=fireworks.length-1;i>=0;i--){ fireworks[i].update(); fireworks[i].draw(); if(fireworks[i].p.length && fireworks[i].p[0].alpha <= 0) fireworks.splice(i,1); } requestAnimationFrame(loopF); }
+  loopF();
+  document.addEventListener('click',(e)=> spawnFire(e.clientX,e.clientY,2));
+})();
+
+(function(){
+  // confetti canvas
+  const canvasC = document.getElementById('confetti'); if(!canvasC) return;
+  const ctx = canvasC.getContext('2d'); let W=canvasC.width=innerWidth, H=canvasC.height=innerHeight;
+  const pieces = [];
+  function rand(a,b){ return Math.random()*(b-a)+a; }
+  function Piece(x,y){ this.x=x; this.y=y; this.w=rand(6,14); this.h=this.w*0.6; this.vx=rand(-4,4); this.vy=rand(-8,-2); this.rot=rand(0,360); this.vr=rand(-8,8); this.color=`hsl(${rand(0,360)},100%,60%)`; this.life=rand(160,320); }
+  Piece.prototype.update = function(i){ this.vy+=0.22; this.x+=this.vx; this.y+=this.vy; this.rot+=this.vr; this.life--; if(this.y>H+30||this.life<=0) pieces.splice(i,1); };
+  Piece.prototype.draw = function(){ ctx.save(); ctx.translate(this.x,this.y); ctx.rotate(this.rot*Math.PI/180); ctx.fillStyle=this.color; ctx.fillRect(-this.w/2,-this.h/2,this.w,this.h); ctx.restore(); };
+  function blast(x,y,count){ for(let i=0;i<count;i++) pieces.push(new Piece(x+rand(-30,30), y+rand(-10,10))); for(let g=0;g<12;g++){ pieces.push(new (function(xx,yy){ this.x=xx; this.y=yy; this.w=3; this.h=3; this.vx=rand(-6,6); this.vy=rand(-6,1); this.rot=0; this.vr=0; this.color='rgba(255,215,140,1)'; this.life=rand(80,160); })(x+rand(-10,10), y+rand(-6,6))); } }
+  setInterval(()=> blast(rand(0,W), rand(-10,0), Math.floor(rand(6,12))), 1000);
+  setInterval(()=> blast(rand(W*0.12,W*0.88), rand(H*0.05,H*0.12), Math.floor(rand(36,68))), 4200);
+  function loop(){ W=canvasC.width=innerWidth; H=canvasC.height=innerHeight; ctx.clearRect(0,0,W,H); for(let i=pieces.length-1;i>=0;i--){ pieces[i].update(i); pieces[i].draw(); } requestAnimationFrame(loop); }
+  loop();
+  document.querySelectorAll('.card, .side').forEach(el=> el.addEventListener('click',(e)=>{ const r = el.getBoundingClientRect(); blast(r.left + r.width/2, r.top + r.height/3, 80); if(popSound && popSound.play){ popSound.currentTime = 0; popSound.play().catch(()=>{}); } }));
+})();
+
+(function(){
+  // sparks canvas
+  const canvasS = document.getElementById('sparks'); if(!canvasS) return;
+  const ctx = canvasS.getContext('2d'); let W=canvasS.width=innerWidth, H=canvasS.height=innerHeight; const sparks=[]; function rand(a,b){ return Math.random()*(b-a)+a; }
+  function Spark(x,y){ this.x=x; this.y=y; this.r=rand(0.8,2.8); this.vx=rand(-0.8,0.8); this.vy=rand(-1.6,-0.2); this.alpha=1; }
+  Spark.prototype.update=function(i){ this.x+=this.vx; this.y+=this.vy; this.alpha-=0.02; if(this.alpha<=0) sparks.splice(i,1); };
+  Spark.prototype.draw=function(){ ctx.globalAlpha=this.alpha; ctx.fillStyle='rgba(255,215,140,1)'; ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; };
+  function spawnSparks(x,y,n){ for(let i=0;i<n;i++) sparks.push(new Spark(x+rand(-10,10), y+rand(-10,10))); }
+  setInterval(()=> spawnSparks(Math.random()*W, Math.random()*H*0.15, Math.floor(rand(4,12))), 700);
+  function loop(){ W=canvasS.width=innerWidth; H=canvasS.height=innerHeight; ctx.clearRect(0,0,W,H); for(let i=sparks.length-1;i>=0;i--){ sparks[i].update(i); sparks[i].draw(); } requestAnimationFrame(loop); }
+  loop();
+})();
+
+/* Respect reduced-motion */
+if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  document.querySelectorAll('.balloon, .petal, .dancer, .sticker').forEach(el => el.style.animation = 'none');
+  document.getElementById('confetti').style.display = 'none';
+  document.getElementById('fireworks').style.display = 'none';
+  document.getElementById('sparks').style.display = 'none';
+}
+
+/* Login behavior */
+const enterBtn = document.getElementById('enterBtn');
+enterBtn.addEventListener('click', () => {
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value.trim();
+  const msg = document.getElementById('loginMsg');
+  if(u === 'prasangini' && p === 'Jii'){
+    msg.textContent = 'Opening surprises...';
+    const cX = window.innerWidth / 2;
+    const cY = window.innerHeight / 3;
+    document.dispatchEvent(new MouseEvent('click', {clientX:cX, clientY:cY, bubbles:true}));
+    if(popSound && popSound.play) { popSound.currentTime = 0; popSound.play().catch(()=>{}); }
+    setTimeout(()=> location.href = 'birthday.html', 1200);
+  } else {
+    msg.textContent = 'Incorrect username or password!';
+    document.querySelector('.card').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(0)' }], { duration: 420, iterations: 1 });
+  }
+});
+</script>
+</body>
+</html>
